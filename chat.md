@@ -9,7 +9,7 @@ Canvas / アーティファクト / HTMLプレビューに、次のHTMLだけを
 ```html
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>
 <script id="docs" type="application/json">{...}</script>
-<script src="https://cdn.jsdelivr.net/gh/au-aii/vizdoc@main/renderer.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/au-aii/vizdoc@v1/renderer.js"></script>
 </body></html>
 ```
 
