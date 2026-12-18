@@ -1,0 +1,123 @@
+{
+  "title": "Softmax関数",
+  "blocks": [
+    {
+      "type": "text",
+      "md": "Softmaxは、スコアの並び $z_1, \\dots, z_n$ を**合計1の確率**に変える関数です。各要素は $\\mathrm{softmax}(z_i) = \\frac{e^{z_i}}{\\sum_j e^{z_j}}$ で計算します。"
+    },
+    {
+      "type": "heading",
+      "num": "3.",
+      "text": "なぜ指数関数を使うのか？"
+    },
+    {
+      "type": "plot",
+      "fns": [
+        {
+          "fn": "exp(x)",
+          "label": "$y = e^x$",
+          "tone": "teal"
+        }
+      ],
+      "domain": [
+        -2,
+        2.1
+      ],
+      "yrange": [
+        0,
+        8
+      ],
+      "xticks": [
+        -2,
+        -1,
+        0,
+        1,
+        2
+      ],
+      "points": [
+        -2,
+        -1,
+        0,
+        1,
+        2
+      ],
+      "annotations": [
+        {
+          "x": 0,
+          "text": "(0, 1)"
+        }
+      ],
+      "xlabel": "入力 x",
+      "table": true
+    },
+    {
+      "type": "explore",
+      "title": "温度で確率がどう変わるか",
+      "subtitle": "$\\mathrm{softmax}(z_i/T)$・スコアは 猫 3.0 / 犬 2.0 / 机 1.0 / 空 -1.0",
+      "params": [
+        {
+          "name": "T",
+          "label": "温度 $T$",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "value": 1
+        }
+      ],
+      "bars": {
+        "items": [
+          {
+            "label": "猫",
+            "expr": "exp(3/T)"
+          },
+          {
+            "label": "犬",
+            "expr": "exp(2/T)"
+          },
+          {
+            "label": "机",
+            "expr": "exp(1/T)"
+          },
+          {
+            "label": "空",
+            "expr": "exp(-1/T)"
+          }
+        ],
+        "normalize": true
+      },
+      "note": "$T$ を下げると最大の候補に集中し、上げると均等に近づく。"
+    },
+    {
+      "type": "text",
+      "md": "指数関数にはSoftmaxにとって都合のよい性質が3つあります。\n\n- 負の数を入力しても、必ず正の数になる（$e^{-2} \\approx 0.14$）\n- 入力の大小関係を維持する（$a < b \\Rightarrow e^a < e^b$）\n- 差を強調する。$z$ が1増えると値は約 $2.72$ 倍になる"
+    },
+    {
+      "type": "cards",
+      "columns": 3,
+      "items": [
+        {
+          "icon": "check",
+          "title": "必ず正",
+          "label": "確率の条件",
+          "label_tone": "green",
+          "body": "$e^x > 0$ なので、割り算しても負の確率にならない。"
+        },
+        {
+          "icon": "trending-up",
+          "title": "順序を保つ",
+          "label": "単調増加",
+          "label_tone": "blue",
+          "body": "スコアの高い順と確率の高い順が一致する。",
+          "foot": "$x_1 < x_2$ なら $e^{x_1} < e^{x_2}$"
+        },
+        {
+          "icon": "bolt",
+          "title": "差を強調",
+          "label": "最大値が目立つ",
+          "label_tone": "amber",
+          "body": "差が1あると比は約 $2.72$ 倍。最大の候補に重みが集まる。"
+        }
+      ]
+    }
+  ]
+}

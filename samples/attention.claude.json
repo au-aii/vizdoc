@@ -1,0 +1,30 @@
+{
+  "title": "アテンション機構",
+  "blocks": [
+    {"type": "text", "md": "アテンションは、各トークンが**文中のどのトークンをどれだけ参照するか**を重みで決め、その重みで情報を混ぜる仕組みです。"},
+    {"type": "cards", "columns": 3, "items": [
+      {"icon": "search", "tone": "blue", "title": "Query", "tag": "Q", "body": "今のトークンが探している情報。"},
+      {"icon": "key", "tone": "blue", "title": "Key", "tag": "K", "body": "各トークンが持つ見出し。Qとの一致度を測る相手。"},
+      {"icon": "package", "tone": "blue", "title": "Value", "tag": "V", "body": "実際に受け渡される中身。"}
+    ]},
+    {"type": "flow", "direction": "horizontal", "steps": [
+      {"icon": "math-function", "tone": "gray", "title": "QとKの内積", "body": "関連度スコア"},
+      {"icon": "adjustments", "tone": "gray", "title": "√dで割る", "body": "値の暴れを抑える"},
+      {"icon": "filter", "tone": "gray", "title": "softmax", "body": "合計1の重みに"},
+      {"icon": "arrows-join", "tone": "amber", "title": "Vを加重和", "body": "文脈入りの出力"}
+    ]},
+    {"type": "formula", "tex": "\\mathrm{Attention}(Q,K,V)=\\mathrm{softmax}\\!\\left(\\frac{QK^{\\top}}{\\sqrt{d_k}}\\right)V", "caption": "上の4工程をそのまま1行にした式"},
+    {"type": "chart", "kind": "bar", "title": "「座った」から各トークンへの重み", "labels": ["猫", "が", "マット", "に", "座った"], "series": [{"name": "重み", "data": [40, 5, 30, 10, 15]}], "unit": "%", "note": "例示の値"},
+    {"type": "branch",
+      "from": {"icon": "stack-2", "tone": "gray", "title": "入力トークン列"},
+      "branches": [
+        {"icon": "eye", "tone": "violet", "title": "Head 1", "body": "主語と述語"},
+        {"icon": "eye", "tone": "violet", "title": "Head 2", "body": "指示語の参照先"},
+        {"icon": "eye", "tone": "violet", "title": "Head 3", "body": "近くの語"}
+      ],
+      "to": {"icon": "arrows-join", "tone": "amber", "title": "結合して線形変換", "body": "Multi-Head Attention の出力"}
+    },
+    {"type": "callout", "tone": "tip", "title": "RNNとの違い", "md": "全トークン同士を一度に見るので、遠い単語との関係も1ステップで取れて、並列計算もしやすい。"},
+    {"type": "image", "query": "Transformer model architecture diagram", "caption": "Transformer の全体構成"}
+  ]
+}

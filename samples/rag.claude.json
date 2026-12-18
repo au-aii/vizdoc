@@ -1,0 +1,24 @@
+{
+  "title": "RAG（検索拡張生成）",
+  "blocks": [
+    {"type": "text", "md": "RAGは、LLMが答える前に**外部の文書を検索し、見つかった部分をプロンプトに足してから生成する**仕組みです。モデルを再学習せずに、最新の情報や社内の知識を答えに反映できます。"},
+    {"type": "cards", "columns": 3, "items": [
+      {"icon": "database", "tone": "teal", "title": "知識ベース", "tag": "Index", "body": "文書をチャンクに分け、埋め込みベクトルにして保存しておく。"},
+      {"icon": "search", "tone": "blue", "title": "検索器", "tag": "Retriever", "body": "質問に意味が近いチャンクを上位k件取り出す。"},
+      {"icon": "brain", "tone": "violet", "title": "生成器", "tag": "LLM", "body": "取り出した根拠を読んで回答を書く。"}
+    ]},
+    {"type": "flow", "direction": "vertical", "steps": [
+      {"icon": "message", "tone": "gray", "title": "質問を埋め込む", "body": "質問文を、文書と同じ埋め込みモデルでベクトルにする。"},
+      {"icon": "search", "tone": "blue", "title": "近いチャンクを検索", "body": "ベクトルDBで類似度の高い順に上位k件を取得。キーワード検索を併用することも多い。"},
+      {"icon": "stack-2", "tone": "gray", "title": "プロンプトに差し込む", "body": "「以下の資料だけを根拠に答えて」という指示と一緒に渡す。"},
+      {"icon": "sparkles", "tone": "violet", "title": "回答を生成", "body": "根拠に沿って答え、出典も一緒に返す。"}
+    ]},
+    {"type": "compare", "columns": ["観点", "RAG", "ファインチューニング"], "rows": [
+      {"label": "知識の更新", "values": ["文書を差し替えるだけ", "再学習が必要"]},
+      {"label": "出典の提示", "values": ["できる", "難しい"]},
+      {"label": "得意なこと", "values": ["事実・最新情報", "口調・形式・振る舞い"]},
+      {"label": "主なコスト", "values": ["検索基盤の運用", "学習データと計算"]}
+    ], "highlight": 0},
+    {"type": "callout", "tone": "warn", "title": "精度の大部分は検索で決まる", "md": "関係のないチャンクを渡すと、LLMはそれらしい誤答を書きます。チャンクの切り方、ハイブリッド検索、再ランキングから見直すのが近道です。"}
+  ]
+}
