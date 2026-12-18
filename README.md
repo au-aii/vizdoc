@@ -17,5 +17,5 @@ vizdoc/
 ## 使い方（Canvas / Artifact）
 ```html
 <script id="docs" type="application/json">{"title":"...","blocks":[...]}</script>
-<script src="https://cdn.jsdelivr.net/gh/au-aii/vizdoc@main/renderer.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/au-aii/vizdoc@v1/renderer.js"></script>
 ```
