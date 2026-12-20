@@ -12,14 +12,18 @@ const ICONS=new Set("edit video microphone microphone-off external-link certific
 const TONES=["blue","teal","green","amber","coral","violet","gray"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const MATH=/\$\$([\s\S]+?)\$\$|\$((?:\\\$|[^$\n])+?)\$/g;
+const safeUrl=u=>/^(https?:\/\/|data:image\/)/i.test(String(u||"").trim())?String(u).trim():"";
+const A=(u,t,cls="")=>{const h=safeUrl(u);return h?`<a${cls?` class="${cls}"`:""} href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`:t};
+const mini=(s,inline)=>{let h=esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(_,t,u)=>A(u.replace(/&amp;/g,"&"),t));
+ if(inline)return h;return h.split(/\n{2,}/).map(par=>/^- /m.test(par)?`<ul>${par.split(/\n/).filter(l=>l.startsWith("- ")).map(l=>`<li>${l.slice(2)}</li>`).join("")}</ul>`:`<p>${par.replace(/\n/g,"<br>")}</p>`).join("")};
 const md=(s,inline)=>{s=String(s||"");const ms=[];
  s=s.replace(MATH,(_,d,i)=>{ms.push([d??i,d!=null]);return `@@M${ms.length-1}@@`});
- let h=window.marked&&window.DOMPurify?DOMPurify.sanitize(inline?marked.parseInline(s):marked.parse(s)):esc(s);
+ let h=window.marked&&window.DOMPurify?DOMPurify.sanitize(inline?marked.parseInline(s):marked.parse(s)):mini(s,inline);
  return h.replace(/@@M(\d+)@@/g,(_,k)=>{const [t,disp]=ms[+k];try{return window.katex?katex.renderToString(t,{displayMode:disp,throwOnError:false}):esc(t)}catch(e){return esc(t)}})};
 const tone=t=>TONES.includes(t)?t:"gray";
 const pill=(t,c)=>t?`<span class="pill" style="color:var(--${tone(c)});background:var(--${tone(c)}-bg)">${esc(t)}</span>`:"";
 const icon=(n,t)=>{const name=ICONS.has(n)?n:"point";const c=tone(t);return `<span class="ic" style="color:var(--${c});background:var(--${c}-bg)"><i class="ti ti-${name}"></i></span>`};
-const node=(n,extra="")=>`<div class="card"><div class="hd">${n.icon?icon(n.icon,n.tone):""}<div>${extra}<div class="tt">${esc(n.title)}</div>${n.tag?`<div class="tag">${esc(n.tag)}</div>`:""}${n.label?`<div style="margin-top:6px">${pill(n.label,n.label_tone||"blue")}</div>`:""}</div></div>${n.body?`<div class="bd">${md(n.body,true)}</div>`:""}${n.foot?`<div class="foot">${md(n.foot,true)}</div>`:""}</div>`;
+const node=(n,extra="",cls="")=>`<div class="card${cls}"><div class="hd">${n.logo&&safeUrl(n.logo)?`<img class="logo" src="${esc(safeUrl(n.logo))}" alt="">`:n.icon?icon(n.icon,n.tone):""}<div>${extra}<div class="tt">${n.link?A(n.link,esc(n.title)+' <i class="ti ti-external-link"></i>',"tl"):esc(n.title)}</div>${n.tag?`<div class="tag">${esc(n.tag)}</div>`:""}${n.label?`<div style="margin-top:6px">${pill(n.label,n.label_tone||"blue")}</div>`:""}</div></div>${n.body?`<div class="bd">${md(n.body,true)}</div>`:""}${n.foot?`<div class="foot">${md(n.foot,true)}</div>`:""}</div>`;
 const ARROW_V=`<svg width="14" height="28" viewBox="0 0 14 28"><path d="M7 2V24M2.5 19.5L7 24L11.5 19.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ARROW_H=`<svg width="24" height="14" viewBox="0 0 24 14"><path d="M2 7H20M15.5 2.5L20 7L15.5 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const after=[];
@@ -27,19 +31,22 @@ const R={
 bars:b=>{const mx=b.max||Math.max(...b.items.map(x=>x.value))*1.1;return `<div class="card bars"><div class="bt">${esc(b.title)}</div>${b.subtitle?`<div class="bs">${esc(b.subtitle)}</div>`:""}${b.items.map(x=>`<div class="br"><div class="bh"><span>${esc(x.label)}</span><b>${esc(x.display??(x.value+(b.unit||"")))}</b></div><div class="tr"><div class="fl" style="width:${Math.min(100,x.value/mx*100)}%;background:${x.highlight?"var(--green)":"var(--barbase)"}"></div></div></div>`).join("")}${(b.stats||[]).length?`<div class="stats">${b.stats.map(x=>`<div><div class="sl">${esc(x.label)}</div><div class="sv" style="color:var(--${x.tone?tone(x.tone):"fg"})">${esc(x.value)}</div></div>`).join("")}</div>`:""}${b.source?`<div class="src">${esc(b.source)}</div>`:""}</div>`},
  explore:b=>{const id="ex"+Math.random().toString(36).slice(2,8);after.push(()=>explore(id,b));return `<div class="card bars ex" id="${id}"></div>`},
  plot:b=>{const id="pl"+Math.random().toString(36).slice(2,8);after.push(()=>plot(id,b));return `<div class="card"><div class="plot" id="${id}"></div></div>`},
+ gallery:b=>{const id="gl"+Math.random().toString(36).slice(2,8);const its=(b.items||[]).filter(x=>x&&safeUrl(x.url));if(!its.length)throw new Error("no images");after.push(()=>gallery(id,its));const sh=its.slice(0,3);
+  return `${b.title?`<div class="bt" style="font-weight:600;margin-bottom:8px">${esc(b.title)}</div>`:""}<div class="gal g${sh.length}" id="${id}">${sh.map((x,i)=>`<button class="gi" data-i="${i}" aria-label="${esc(x.caption||"写真")}を拡大"><img src="${esc(safeUrl(x.url))}" alt="${esc(x.caption||"")}" loading="lazy"></button>`).join("")}<button class="gcount" data-i="0" aria-label="${its.length}枚の写真をすべて見る"><i class="ti ti-photo"></i>${its.length}</button></div>${b.caption?`<div class="note">${md(b.caption,true)}</div>`:""}`},
  heading:b=>`<h2${b.num?' class="num"':""}>${b.num?`<span class="hnum">${esc(b.num)}</span>`:""}${esc(b.text)}</h2>`,
  stepper:b=>{const id="st"+Math.random().toString(36).slice(2,8);after.push(()=>stepper(id,b));return `<div class="card stp" id="${id}"></div>`},
- entity:b=>`<div class="card ent"><div class="top">${ICONS.has(b.icon)?`<i class="ti ti-${b.icon}"></i>`:""}<div><div class="nm">${esc(b.title)}</div>${b.subtitle?`<div class="sb">${esc(b.subtitle)}</div>`:""}${pill(b.label,b.label_tone||"teal")}</div></div><div class="stats">${(b.stats||[]).map(x=>`<div><div class="sl">${esc(x.label)}</div><div class="sv">${esc(x.value)}</div></div>`).join("")}</div>${b.link&&/^https?:\/\//.test(b.link.url)?`<a class="lnk" href="${esc(b.link.url)}" target="_blank" rel="noopener">${esc(b.link.label)}<i class="ti ti-external-link"></i></a>`:""}</div>`,
+ entity:b=>`<div class="card ent"><div class="top">${b.logo&&safeUrl(b.logo)?`<img class="logo" src="${esc(safeUrl(b.logo))}" alt="">`:ICONS.has(b.icon)?`<i class="ti ti-${b.icon}"></i>`:""}<div><div class="nm">${esc(b.title)}</div>${b.subtitle?`<div class="sb">${esc(b.subtitle)}</div>`:""}${pill(b.label,b.label_tone||"teal")}</div></div><div class="stats">${(b.stats||[]).map(x=>`<div><div class="sl">${esc(x.label)}</div><div class="sv">${esc(x.value)}</div></div>`).join("")}</div>${b.link&&safeUrl(b.link.url)?`<a class="lnk" href="${esc(safeUrl(b.link.url))}" target="_blank" rel="noopener">${esc(b.link.label)}<i class="ti ti-external-link"></i></a>`:""}</div>`,
  text:b=>`<div class="md">${md(b.md)}</div>`,
  cards:b=>{const c=b.columns||Math.min(b.items.length,3);return `<div class="cards" style="grid-template-columns:repeat(${c},minmax(0,1fr))">${b.items.map(i=>node(i)).join("")}</div>`},
  flow:b=>{
   const tooLong=b.steps.length>4||b.steps.some(x=>(x.body||"").length>24||(x.title||"").length>10);
-  if(b.direction==="horizontal"&&!tooLong){const cols=b.steps.map(()=> "minmax(0,1fr)").join(" 32px ");return `<div class="hflow" style="grid-template-columns:${cols}">${b.steps.map((s,i)=>(i?`<div class="hconn">${ARROW_H}</div>`:"")+node(s)).join("")}</div>`}
-  return `<div class="vflow">${b.steps.map((s,i)=>(i?`<div class="vconn" style="color:var(--muted)">${ARROW_V}</div>`:"")+node(s,`<div class="num">Step ${i+1}</div>`)).join("")}</div>`},
+  const cl=(i)=>b.conclude?(i===b.steps.length-1?" concl":" soft"):"";
+  if(b.direction==="horizontal"&&!tooLong){const cols=b.steps.map(()=> "minmax(0,1fr)").join(" 32px ");return `<div class="hflow" style="grid-template-columns:${cols}">${b.steps.map((s,i)=>(i?`<div class="hconn">${ARROW_H}</div>`:"")+node(s,"",cl(i))).join("")}</div>`}
+  return `<div class="vflow">${b.steps.map((s,i)=>(i?`<div class="vconn" style="color:var(--muted)">${ARROW_V}</div>`:"")+node(s,b.conclude&&i===b.steps.length-1?"":`<div class="num">Step ${i+1}</div>`,cl(i))).join("")}</div>`},
  branch:b=>{const id="br"+Math.random().toString(36).slice(2,8);after.push(()=>wire(id));
   return `<div class="branch" id="${id}"><svg class="wires"></svg><div class="single" data-k="from">${node(b.from)}</div><div class="gap"></div><div class="row" data-k="mid">${b.branches.map(x=>node(x)).join("")}</div>${b.to?`<div class="gap"></div><div class="single" data-k="to">${node(b.to)}</div>`:""}</div>`},
- compare:b=>{const h=b.highlight;const hc=i=>i===h?' class="hl"':"";return `<table class="cmp"><thead><tr>${b.columns.map((c,i)=>`<th${hc(i-1)}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r=>`<tr><td>${esc(r.label)}</td>${r.values.map((v,i)=>`<td${hc(i)}>${md(v,true)}</td>`).join("")}</tr>`).join("")}</tbody></table>`},
- image:b=>{const id="im"+Math.random().toString(36).slice(2,8);after.push(()=>img(id,b));return `<figure id="${id}"><div class="frame"><div class="ph"><i class="ti ti-photo"></i>画像を読み込み中</div></div><figcaption>${esc(b.caption||"")}</figcaption></figure>`},
+ compare:b=>{const h=b.highlight;const hc=i=>i===h?' class="hl"':"";return `<table class="cmp"><thead><tr>${b.columns.map((c,i)=>`<th${hc(i-1)}>${i>0&&b.column_links&&b.column_links[i-1]?A(b.column_links[i-1],esc(c),"tl"):esc(c)}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r=>`<tr><td>${r.link?A(r.link,esc(r.label)+' <i class="ti ti-external-link"></i>',"tl"):esc(r.label)}</td>${r.values.map((v,i)=>`<td${hc(i)}>${md(v,true)}</td>`).join("")}</tr>`).join("")}</tbody></table>`},
+ image:b=>{const id="im"+Math.random().toString(36).slice(2,8);after.push(()=>img(id,b));const m=String(b.aspect||"").match(/^(\d+(?:\.\d+)?)[:/](\d+(?:\.\d+)?)$/);const fit=b.fit==="contain"?"contain":"cover";return `<figure id="${id}"><div class="frame${m?` ar ${fit}`:""}"${m?` style="aspect-ratio:${m[1]}/${m[2]};--fit:${fit}"`:""}><div class="ph"><i class="ti ti-photo"></i>画像を読み込み中</div></div><figcaption>${esc(b.caption||"")}</figcaption></figure>`},
  chart:b=>{const id="ch"+Math.random().toString(36).slice(2,8);after.push(()=>chart(id,b));return `${b.title?`<div class="tt" style="font-weight:600;margin-bottom:8px">${esc(b.title)}</div>`:""}<div class="card"><div class="chart"><canvas id="${id}" role="img" aria-label="${esc(b.title||"chart")}"></canvas></div></div>${b.note?`<div class="note">${esc(b.note)}</div>`:""}`},
  callout:b=>{const m={info:["info-circle","blue"],tip:["bulb","teal"],warn:["alert-triangle","amber"]}[b.tone||"info"]||["info-circle","blue"];return `<div class="callout" style="background:var(--${m[1]}-bg);border-color:transparent">${icon(m[0],m[1])}<div>${b.title?`<div class="tt">${esc(b.title)}</div>`:""}<div class="md">${md(b.md)}</div></div></div>`},
  formula:b=>{const id="fx"+Math.random().toString(36).slice(2,8);after.push(()=>{const el=document.getElementById(id);try{katex.render(b.tex,el,{displayMode:true,throwOnError:false})}catch(e){el.textContent=b.tex}});return `<div class="formula"><div id="${id}">${esc(b.tex)}</div>${b.caption?`<div class="note">${esc(b.caption)}</div>`:""}</div>`},
@@ -87,6 +94,24 @@ function explore(id,b){const el=document.getElementById(id);const ps=(b.params||
   if(b.plot)h+=`<div class="plot" id="${id}p" style="margin-top:12px"></div>`;
   out.innerHTML=h;if(b.plot)plot(id+"p",{...b.plot,fns:b.plot.fns.map(f=>({...f,fn:sub(f.fn)}))})};
  el.addEventListener("input",e=>{const n=e.target.dataset.n;if(!n)return;vals[n]=+e.target.value;const p=ps.find(x=>x.name===n);el.querySelector(`[data-o="${n}"]`).textContent=(+e.target.value).toFixed(dec(p));draw()});draw()}
+
+function gallery(id,its){const el=document.getElementById(id);if(!el)return;
+ el.addEventListener("click",e=>{const t=e.target.closest("[data-i]");if(t)openViewer(its,+t.dataset.i,t)})}
+function openViewer(its,i,from){const n=its.length;const v=document.createElement("div");v.className="vz-view";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");
+ v.innerHTML=`<div class="stage"><img alt=""><button class="btn icon x" aria-label="閉じる"><i class="ti ti-x"></i></button>${n>1?`<button class="btn icon pv" aria-label="前の写真"><i class="ti ti-chevron-left"></i></button><button class="btn icon nx" aria-label="次の写真"><i class="ti ti-chevron-right"></i></button>`:""}</div><div class="bar"><div class="dots"></div><div class="vc"></div><div class="vcap"></div><div class="vsrc"></div></div>`;
+ document.body.append(v);document.body.style.overflow="hidden";
+ const img=v.querySelector(".stage img");
+ const draw=()=>{const x=its[i];img.src=safeUrl(x.url);img.alt=x.caption||"";
+  const s0=Math.max(0,Math.min(n-8,i-3));v.querySelector(".dots").innerHTML=n>1?its.slice(s0,s0+8).map((_,k)=>`<span class="${s0+k===i?"on":""}"></span>`).join(""):"";
+  v.querySelector(".vc").textContent=`${i+1} / ${n}`;v.querySelector(".vcap").textContent=x.caption||"";
+  let h="";if(x.credit&&safeUrl(x.credit)){try{h=A(x.credit,esc(new URL(x.credit).hostname.replace(/^www\./,"")),"cr")}catch(_){}}v.querySelector(".vsrc").innerHTML=h};
+ const go=d=>{i=(i+d+n)%n;draw()};
+ const close=()=>{v.remove();document.body.style.overflow="";removeEventListener("keydown",key);from&&from.focus&&from.focus()};
+ const key=e=>{if(e.key==="Escape")close();else if(e.key==="ArrowLeft")go(-1);else if(e.key==="ArrowRight")go(1)};
+ addEventListener("keydown",key);
+ v.querySelector(".x").onclick=close;if(n>1){v.querySelector(".pv").onclick=()=>go(-1);v.querySelector(".nx").onclick=()=>go(1)}
+ let sx=null;v.querySelector(".stage").addEventListener("pointerdown",e=>{sx=e.clientX});v.querySelector(".stage").addEventListener("pointerup",e=>{if(sx!==null&&Math.abs(e.clientX-sx)>40)go(e.clientX<sx?1:-1);sx=null});
+ draw();v.querySelector(".x").focus()}
 function stepper(id,b){const el=document.getElementById(id);let i=0;const n=b.steps.length;
  const draw=()=>{const x=b.steps[i];el.innerHTML=`<div class="tabs">${b.steps.map((y,j)=>`<button class="tab${j===i?" on":""}" data-j="${j}">${esc(y.tab)}</button>`).join("")}</div>
   <div class="meta">${x.icon&&ICONS.has(x.icon)?`<i class="ti ti-${x.icon}"></i>`:""}${pill(x.label,x.label_tone||"teal")}</div>
@@ -104,8 +129,8 @@ function wire(id){const root=document.getElementById(id);if(!root)return;const s
  if(to){const t=rc(to);mids.forEach(m=>{const b=rc(m);out+=path(b.cx,b.bot+2,t.cx,t.top-2,true)})}
  svg.innerHTML=out}
 async function img(id,b){const fig=document.getElementById(id);const frame=fig.querySelector(".frame");const cap=fig.querySelector("figcaption");
- const show=(src,credit)=>{frame.innerHTML="";const im=new Image();im.src=src;im.alt=b.caption||b.query||"";im.onerror=()=>fail();frame.append(im);if(credit)cap.insertAdjacentHTML("beforeend",` <a href="${esc(credit)}" target="_blank" rel="noopener">出典</a>`)};
- const fail=()=>{frame.innerHTML=`<div class="ph"><i class="ti ti-photo-off"></i>画像が見つかりませんでした${b.query?`（${esc(b.query)}）`:""}</div>`};
+ const show=(src,credit)=>{src=safeUrl(src);if(!src)return fail();frame.innerHTML="";frame.classList.add("has-img");const im=new Image();im.src=src;im.alt=b.caption||b.query||"";im.onerror=()=>fail();frame.append(im);if(credit&&safeUrl(credit))cap.insertAdjacentHTML("beforeend",` ${A(credit,"出典")}`)};
+ const fail=()=>{frame.classList.remove("has-img");frame.innerHTML=`<div class="ph"><i class="ti ti-photo-off"></i>画像が見つかりませんでした${b.query?`（${esc(b.query)}）`:""}</div>`};
  if(b.url)return show(b.url,b.credit);
  try{const u="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=900&gsrsearch="+encodeURIComponent(b.query+" filetype:bitmap|drawing");
   const j=await (await fetch(u)).json();const p=j.query&&Object.values(j.query.pages)[0];if(!p)return fail();const ii=p.imageinfo[0];show(ii.thumburl||ii.url,ii.descriptionurl)}catch(e){fail()}}
@@ -113,12 +138,19 @@ function chart(id,b){if(!window.Chart)return;const dark=matchMedia("(prefers-col
  new Chart(document.getElementById(id),{type:b.kind,data:{labels:b.labels,datasets:b.series.map((s,i)=>({label:s.name,data:s.data,backgroundColor:pal[i],borderColor:pal[i],borderRadius:6,maxBarThickness:28,borderWidth:b.kind==="line"?2:0,tension:.3,pointRadius:3}))},
   options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:b.series.length>1,labels:{color:tick,boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}${b.unit||""}`}}},
    scales:{x:{grid:{display:false},ticks:{color:tick}},y:{grid:{color:grid},border:{display:false},ticks:{color:tick,callback:v=>v+(b.unit||"")}}}}})}
-function render(doc,label){const blocks=(doc.blocks||[]).map(b=>{const f=R[b.type];return f?`<div class="blk">${f(b)}</div>`:`<div class="blk note">未対応ブロック: ${esc(b.type)}</div>`}).join("");
- return `<section class="pane">${label?`<span class="label">${esc(label)}</span>`:""}<h1>${esc(doc.title)}</h1>${blocks}</section>`}
-let docs=JSON.parse(document.getElementById("docs").textContent);if(!Array.isArray(docs))docs=[{doc:docs}];
+function blockHtml(b){const f=R[b&&b.type];if(!f)return `<div class="blk note">未対応ブロック: ${esc(b&&b.type)}</div>`;try{return `<div class="blk">${f(b)}</div>`}catch(e){console.error("VizDoc block",b.type,e);return `<div class="blk broken">このブロック（${esc(b.type)}）は表示できませんでした</div>`}}
+function footHtml(list){const src=(list||[]).filter(x=>x&&x.title);return src.length?`<footer class="sources"><div class="sh">出典</div><ol>${src.map(x=>`<li>${A(x.url,esc(x.title))}${x.note?`<span> — ${esc(x.note)}</span>`:""}</li>`).join("")}</ol></footer>`:""}
+function render(doc,label){return `<section class="pane">${label?`<span class="label">${esc(label)}</span>`:""}<h1>${esc(doc.title||"")}</h1>${(doc.blocks||[]).map(blockHtml).join("")}${footHtml(doc.sources)}</section>`}
+function parseDocs(t){t=String(t||"").trim();if(!t)return [{doc:{title:"",blocks:[]}}];try{const j=JSON.parse(t);return Array.isArray(j)?j:[{doc:j}]}catch(_){}
+ const doc={title:"",blocks:[]};t.split(/\n/).forEach(l=>{l=l.trim();if(!l)return;let o;try{o=JSON.parse(l)}catch(_){return}
+  if(o&&o.type)doc.blocks.push(o);else if(o){if(o.title)doc.title=o.title;if(o.sources)doc.sources=o.sources;if(Array.isArray(o.blocks))doc.blocks.push(...o.blocks)}});return [{doc}]}
+let docs=parseDocs((document.getElementById("docs")||{}).textContent);
 let root=document.getElementById("root");if(!root){root=document.createElement("div");root.id="root";root.className="wrap";document.body.append(root)}root.style.gridTemplateColumns=`repeat(${docs.length},minmax(0,1fr))`;
 root.innerHTML=docs.map(d=>render(d.doc,docs.length>1?d.label:"")).join("");
-const run=()=>after.forEach(f=>f());
+const run=()=>after.splice(0).forEach(f=>{try{f()}catch(e){console.error("VizDoc",e)}});
+window.VizDoc={append(x){if(typeof x==="string"){x=x.trim();if(!x)return;try{x=JSON.parse(x)}catch(_){return}}if(!x)return;const pane=root.querySelector(".pane");if(!pane)return;
+ if(!x.type){if(x.title)pane.querySelector("h1").textContent=x.title;if(x.sources){const o=pane.querySelector("footer.sources");if(o)o.remove();pane.insertAdjacentHTML("beforeend",footHtml(x.sources))}return}
+ const h=blockHtml(x),foot=pane.querySelector("footer.sources");foot?foot.insertAdjacentHTML("beforebegin",h):pane.insertAdjacentHTML("beforeend",h);run()}};
 (document.fonts?document.fonts.ready:Promise.resolve()).then(run);
 let t;addEventListener("resize",()=>{clearTimeout(t);t=setTimeout(()=>{document.querySelectorAll(".branch").forEach(b=>wire(b.id));document.querySelectorAll(".ex input").forEach(i=>i.dispatchEvent(new Event("input",{bubbles:true})))},100)});
 

@@ -9,6 +9,7 @@
   CLAUDE_MODEL (既定 claude-sonnet-5-5), GEMINI_MODEL (既定 gemini-3.8-flash)
 """
 import argparse
+import base64
 import datetime
 import json
 import os
@@ -56,9 +57,39 @@ PROVIDERS = {"claude": call_claude, "gemini": call_gemini}
 
 
 def parse(text):
-    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
-    start, end = text.find("{"), text.rfind("}")
-    return json.loads(text[start:end + 1])
+    text = re.sub(r"^```(?:jsonl?)?\s*|\s*```$", "", text.strip())
+    try:
+        start, end = text.find("{"), text.rfind("}")
+        return json.loads(text[start:end + 1])
+    except json.JSONDecodeError:
+        doc = load_doc(text)
+        if not doc["blocks"]:
+            raise
+        return doc
+
+
+def load_doc(text):
+    """1つの JSON か、JSONL（1行目に title / sources、以降1行1ブロック。書きかけの行は飛ばす）を読む。"""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    doc = {"title": "", "blocks": []}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            o = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(o, dict) and "type" in o:
+            doc["blocks"].append(o)
+        elif isinstance(o, dict):
+            doc["title"] = o.get("title", doc["title"])
+            if "sources" in o:
+                doc["sources"] = o["sources"]
+    return doc
 
 
 def check(doc):
@@ -91,8 +122,8 @@ def check(doc):
             for j, r in enumerate(b.get("rows", [])):
                 if len(r.get("values", [])) != n:
                     problems.append(f"blocks[{i}].rows[{j}] の values は {n} 個にする")
-        if b.get("type") == "image" and "url" in b:
-            problems.append(f"blocks[{i}]: url は作らず query にする")
+        if b.get("type") == "image" and str(b.get("url", "")).startswith("http"):
+            problems.append(f"blocks[{i}]: 外部URLの画像は claude.ai のアーティファクトでは表示されない。手元にあれば file にする（注意のみ）")
     return problems
 
 
@@ -113,6 +144,35 @@ def generate(provider, question, retries=2):
         messages += [{"role": "assistant", "content": raw},
                      {"role": "user", "content": "次の問題を直したJSONだけを返して:\n- " + "\n- ".join(problems)}]
     return last
+
+
+MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+        ".webp": "image/webp", ".svg": "image/svg+xml", ".ico": "image/x-icon"}
+
+
+def _data_uri(path):
+    p = pathlib.Path(path)
+    mime = MIME.get(p.suffix.lower())
+    if not mime or not p.is_file():
+        raise FileNotFoundError(f"画像ファイルを読めない: {path}")
+    return f"data:{mime};base64," + base64.b64encode(p.read_bytes()).decode()
+
+
+def inline_assets(doc, base):
+    """file と、http でない logo を data URI にしてページに埋め込む（外部画像を表示しない環境でも出るように）。"""
+    def walk(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("file"), str):
+                o["url"] = _data_uri(base / o.pop("file"))
+            if isinstance(o.get("logo"), str) and not o["logo"].startswith(("http", "data:")):
+                o["logo"] = _data_uri(base / o["logo"])
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(doc)
+    return doc
 
 
 def build(docs, title, out):
@@ -138,9 +198,10 @@ def main():
 
     if a.render:
         for p in a.render:
-            doc = json.loads(pathlib.Path(p).read_text(encoding="utf-8"))
+            doc = load_doc(pathlib.Path(p).read_text(encoding="utf-8"))
             for msg in check(doc):
                 print(f"  [{p}] {msg}", file=sys.stderr)
+            inline_assets(doc, pathlib.Path(p).resolve().parent)
             docs.append({"label": pathlib.Path(p).stem.split(".")[-1].capitalize(), "doc": doc})
         title = docs[0]["doc"].get("title", "VizDoc")
     else:
