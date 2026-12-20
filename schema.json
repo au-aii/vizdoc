@@ -19,6 +19,29 @@
       "items": {
         "$ref": "#/$defs/block"
       }
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https?://"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -68,6 +91,13 @@
         "foot": {
           "type": "string",
           "maxLength": 80
+        },
+        "logo": {
+          "type": "string"
+        },
+        "link": {
+          "type": "string",
+          "pattern": "^https?://"
         }
       }
     },
@@ -153,6 +183,9 @@
               "items": {
                 "$ref": "#/$defs/node"
               }
+            },
+            "conclude": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -219,12 +252,25 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "link": {
+                    "type": "string",
+                    "pattern": "^https?://"
                   }
                 }
               }
             },
             "highlight": {
               "type": "integer"
+            },
+            "column_links": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
             }
           },
           "required": [
@@ -246,6 +292,22 @@
             },
             "caption": {
               "type": "string"
+            },
+            "file": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            },
+            "aspect": {
+              "type": "string",
+              "pattern": "^\\d+(\\.\\d+)?[:/]\\d+(\\.\\d+)?$"
+            },
+            "fit": {
+              "enum": [
+                "cover",
+                "contain"
+              ]
             }
           },
           "anyOf": [
@@ -257,6 +319,11 @@
             {
               "required": [
                 "url"
+              ]
+            },
+            {
+              "required": [
+                "file"
               ]
             }
           ],
@@ -470,6 +537,9 @@
                   "type": "string"
                 }
               }
+            },
+            "logo": {
+              "type": "string"
             }
           },
           "required": [
@@ -764,6 +834,59 @@
                 "plot"
               ]
             }
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "gallery"
+            },
+            "title": {
+              "type": "string"
+            },
+            "caption": {
+              "type": "string"
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 30,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "url"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "file"
+                    ]
+                  }
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string"
+                  },
+                  "caption": {
+                    "type": "string"
+                  },
+                  "credit": {
+                    "type": "string",
+                    "pattern": "^https?://"
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "items"
           ],
           "additionalProperties": false
         }
