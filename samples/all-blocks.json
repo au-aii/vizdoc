@@ -1,0 +1,51 @@
+{
+  "title": "VizDoc 全ブロック見本",
+  "blocks": [
+    {"type": "text", "md": "16種類のブロックを1枚に並べた**共通の見本**です。スマホ幅・ライト/ダーク・キーボード操作・各サービスの比較は、毎回この同じ入力で確かめます。式も書けます: $e^{i\\pi}+1=0$。"},
+    {"type": "heading", "num": "01", "text": "並べる・つなぐ"},
+    {"type": "cards", "columns": 3, "items": [
+      {"icon": "database", "tone": "teal", "title": "知識ベース", "tag": "Index", "body": "文書を分けて埋め込みにする。"},
+      {"icon": "search", "tone": "blue", "title": "検索", "label": "実行時", "label_tone": "blue", "body": "質問に近い部分を取り出す。", "link": "https://en.wikipedia.org/wiki/Information_retrieval"},
+      {"logo": "img/logo.png", "title": "生成", "body": "取り出した部分を足して答える。", "foot": "ロゴはファイルから埋め込み"}
+    ]},
+    {"type": "flow", "direction": "horizontal", "steps": [
+      {"icon": "file-text", "title": "入力"},
+      {"icon": "cpu", "title": "計算"},
+      {"icon": "check", "title": "出力"}
+    ]},
+    {"type": "branch",
+      "from": {"icon": "message", "title": "質問"},
+      "branches": [{"icon": "database", "title": "社内文書"}, {"icon": "world", "title": "Web"}],
+      "to": {"icon": "sparkles", "title": "回答", "tone": "violet"}},
+    {"type": "compare", "columns": ["観点", "A案", "B案"], "column_links": ["https://example.com/a", null],
+      "rows": [{"label": "速さ", "values": ["速い", "**とても速い**"]}, {"label": "費用", "values": ["$O(n)$", "$O(n^2)$"], "link": "https://example.com/cost"}],
+      "highlight": 1},
+    {"type": "formula", "tex": "\\mathrm{softmax}(z_i)=\\frac{e^{z_i}}{\\sum_j e^{z_j}}", "caption": "ソフトマックス"},
+    {"type": "bars", "title": "誤り率", "subtitle": "低いほど良い（例示の値）", "unit": "%", "items": [
+      {"label": "改善前", "value": 27.7}, {"label": "改善後", "value": 19.7, "highlight": true}],
+      "stats": [{"label": "削減", "value": "-8.0pt", "tone": "green"}], "source": "例示の値"},
+    {"type": "chart", "kind": "line", "title": "推移", "labels": ["1月", "2月", "3月", "4月", "5月", "6月"],
+      "series": [{"name": "A", "data": [3, 4, 6, 5, 8, 9]}, {"name": "B", "data": [2, 3, 3, 4, 5, 7]}], "unit": "件", "note": "例示の値"},
+    {"type": "plot", "fns": [{"fn": "exp(x)", "label": "$y=e^x$", "tone": "teal"}, {"fn": "log(x)", "label": "$y=\\log x$", "tone": "coral"}],
+      "domain": [-2, 2], "points": [-1, 0, 1], "annotations": [{"x": 0, "text": "(0, 1)"}], "xlabel": "入力 x", "table": true},
+    {"type": "explore", "title": "温度で確率が変わる", "params": [{"name": "T", "label": "温度 $T$", "min": 0.1, "max": 5, "step": 0.1, "value": 1}],
+      "bars": {"items": [{"label": "猫", "expr": "exp(3/T)"}, {"label": "犬", "expr": "exp(2/T)"}, {"label": "鳥", "expr": "exp(1/T)"}], "normalize": true},
+      "plot": {"fns": [{"fn": "exp(x/T)", "label": "$e^{x/T}$"}], "domain": [0, 3]},
+      "note": "T を上げると差が縮む。"},
+    {"type": "callout", "tone": "tip", "title": "コツ", "md": "同じ種類のブロックを続けない。"},
+    {"type": "stepper", "steps": [
+      {"tab": "認識", "icon": "video", "label": "認識完了", "kicker": "1段目", "quote": "まず見る", "body": "入力を読む。"},
+      {"tab": "修正", "icon": "edit", "label": "修正中", "label_tone": "amber", "body": "誤りを直す。", "note": "$\\Delta w$ を足す"},
+      {"tab": "学習", "icon": "brain", "body": "次に活かす。"}
+    ]},
+    {"type": "entity", "logo": "img/logo.png", "title": "サンプルモデル", "subtitle": "VizDoc", "label": "見本", "stats": [{"label": "パラメーター数", "value": "156M"}, {"label": "層", "value": "12"}], "link": {"label": "公式ページを見る", "url": "https://example.com/"}},
+    {"type": "gallery", "title": "作例", "items": [
+      {"file": "img/scene-1.png", "caption": "作例1", "credit": "https://example.com/1"},
+      {"file": "img/scene-2.png", "caption": "作例2"},
+      {"file": "img/scene-3.png", "caption": "作例3"},
+      {"file": "img/scene-1.png", "caption": "作例4"}
+    ], "caption": "押すと全部を拡大表示"},
+    {"type": "image", "file": "img/scene-2.png", "caption": "ファイルから埋め込んだ画像", "aspect": "16:9", "fit": "cover"}
+  ],
+  "sources": [{"title": "VizDoc", "url": "https://github.com/au-aii/vizdoc", "note": "このリポジトリ"}]
+}

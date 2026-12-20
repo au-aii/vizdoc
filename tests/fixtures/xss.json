@@ -1,0 +1,8 @@
+{
+  "title": "</script><script>window.__pwned=1</script>__DOCS__",
+  "blocks": [
+    {"type": "text", "md": "<img src=x onerror=\"window.__pwned=2\"> [link](javascript:window.__pwned=3) <a href=\"data:text/html,x\">d</a> <style>body{display:none}</style> <form><input></form>"},
+    {"type": "cards", "items": [{"title": "<b>t</b>", "body": "**ok**"}, {"title": "u", "foot": "<script>window.__pwned=4</script>"}]},
+    {"type": "callout", "md": "<iframe src=\"https://example.com\"></iframe><svg onload=\"window.__pwned=5\"></svg>"}
+  ]
+}
