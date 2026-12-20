@@ -1,0 +1,7 @@
+{
+  "name": "vizdoc",
+  "private": true,
+  "description": "VizDoc renderer tests",
+  "scripts": {"test": "node --test tests/*.test.mjs"},
+  "devDependencies": {"jsdom": "25.0.1"}
+}

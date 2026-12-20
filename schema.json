@@ -15,7 +15,7 @@
     "blocks": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 10,
+      "maxItems": 16,
       "items": {
         "$ref": "#/$defs/block"
       }
@@ -34,8 +34,7 @@
             "type": "string"
           },
           "url": {
-            "type": "string",
-            "pattern": "^https?://"
+            "$ref": "#/$defs/https"
           },
           "note": {
             "type": "string"
@@ -93,11 +92,10 @@
           "maxLength": 80
         },
         "logo": {
-          "type": "string"
+          "$ref": "#/$defs/imageRef"
         },
         "link": {
-          "type": "string",
-          "pattern": "^https?://"
+          "$ref": "#/$defs/https"
         }
       }
     },
@@ -113,7 +111,9 @@
               "const": "heading"
             },
             "text": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
             },
             "num": {
               "type": "string",
@@ -131,7 +131,9 @@
               "const": "text"
             },
             "md": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1200
             }
           },
           "required": [
@@ -251,24 +253,32 @@
                     "type": "array",
                     "items": {
                       "type": "string"
-                    }
+                    },
+                    "minItems": 1,
+                    "maxItems": 3
                   },
                   "link": {
-                    "type": "string",
-                    "pattern": "^https?://"
+                    "$ref": "#/$defs/https"
                   }
                 }
               }
             },
             "highlight": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
             },
             "column_links": {
               "type": "array",
+              "maxItems": 3,
               "items": {
-                "type": [
-                  "string",
-                  "null"
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/https"
+                  },
+                  {
+                    "type": "null"
+                  }
                 ]
               }
             }
@@ -285,19 +295,21 @@
               "const": "image"
             },
             "query": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
             },
             "url": {
-              "type": "string"
+              "$ref": "#/$defs/https"
             },
             "caption": {
               "type": "string"
             },
             "file": {
-              "type": "string"
+              "$ref": "#/$defs/relPath"
             },
             "credit": {
-              "type": "string"
+              "$ref": "#/$defs/https"
             },
             "aspect": {
               "type": "string",
@@ -310,7 +322,8 @@
               ]
             }
           },
-          "anyOf": [
+          "additionalProperties": false,
+          "oneOf": [
             {
               "required": [
                 "query"
@@ -326,8 +339,7 @@
                 "file"
               ]
             }
-          ],
-          "additionalProperties": false
+          ]
         },
         {
           "properties": {
@@ -347,7 +359,9 @@
               "type": "array",
               "items": {
                 "type": "string"
-              }
+              },
+              "minItems": 1,
+              "maxItems": 40
             },
             "series": {
               "type": "array",
@@ -368,7 +382,9 @@
                     "type": "array",
                     "items": {
                       "type": "number"
-                    }
+                    },
+                    "minItems": 1,
+                    "maxItems": 40
                   }
                 }
               }
@@ -403,7 +419,9 @@
               "type": "string"
             },
             "md": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1200
             }
           },
           "required": [
@@ -417,7 +435,9 @@
               "const": "formula"
             },
             "tex": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
             },
             "caption": {
               "type": "string"
@@ -534,12 +554,12 @@
                   "type": "string"
                 },
                 "url": {
-                  "type": "string"
+                  "$ref": "#/$defs/https"
                 }
               }
             },
             "logo": {
-              "type": "string"
+              "$ref": "#/$defs/imageRef"
             }
           },
           "required": [
@@ -562,7 +582,8 @@
               "type": "string"
             },
             "max": {
-              "type": "number"
+              "type": "number",
+              "exclusiveMinimum": 0
             },
             "items": {
               "type": "array",
@@ -641,7 +662,9 @@
                 "additionalProperties": false,
                 "properties": {
                   "fn": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
                   },
                   "label": {
                     "type": "string"
@@ -672,7 +695,8 @@
               "type": "array",
               "items": {
                 "type": "number"
-              }
+              },
+              "maxItems": 20
             },
             "points": {
               "type": "array",
@@ -711,16 +735,20 @@
               "type": "boolean"
             },
             "decimals": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
             },
             "height": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 800
             }
           },
+          "additionalProperties": false,
           "required": [
             "fns"
-          ],
-          "additionalProperties": false
+          ]
         },
         {
           "properties": {
@@ -763,7 +791,8 @@
                     "type": "number"
                   },
                   "step": {
-                    "type": "number"
+                    "type": "number",
+                    "exclusiveMinimum": 0
                   },
                   "value": {
                     "type": "number"
@@ -794,7 +823,9 @@
                         "type": "string"
                       },
                       "expr": {
-                        "type": "string"
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
                       }
                     }
                   }
@@ -806,23 +837,27 @@
                   "type": "number"
                 },
                 "max": {
-                  "type": "number"
+                  "type": "number",
+                  "exclusiveMinimum": 0
                 },
                 "unit": {
                   "type": "string"
                 },
                 "decimals": {
-                  "type": "integer"
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
                 }
               }
             },
             "plot": {
-              "type": "object"
+              "$ref": "#/$defs/plotSpec"
             }
           },
           "required": [
             "params"
           ],
+          "additionalProperties": false,
           "anyOf": [
             {
               "required": [
@@ -834,8 +869,7 @@
                 "plot"
               ]
             }
-          ],
-          "additionalProperties": false
+          ]
         },
         {
           "properties": {
@@ -855,7 +889,21 @@
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "anyOf": [
+                "properties": {
+                  "url": {
+                    "$ref": "#/$defs/https"
+                  },
+                  "file": {
+                    "$ref": "#/$defs/relPath"
+                  },
+                  "caption": {
+                    "type": "string"
+                  },
+                  "credit": {
+                    "$ref": "#/$defs/https"
+                  }
+                },
+                "oneOf": [
                   {
                     "required": [
                       "url"
@@ -866,22 +914,7 @@
                       "file"
                     ]
                   }
-                ],
-                "properties": {
-                  "url": {
-                    "type": "string"
-                  },
-                  "file": {
-                    "type": "string"
-                  },
-                  "caption": {
-                    "type": "string"
-                  },
-                  "credit": {
-                    "type": "string",
-                    "pattern": "^https?://"
-                  }
-                }
+                ]
               }
             }
           },
@@ -891,6 +924,125 @@
           "additionalProperties": false
         }
       ]
+    },
+    "https": {
+      "type": "string",
+      "pattern": "^https://",
+      "maxLength": 2000
+    },
+    "imageRef": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "https の URL か、JSON ファイルからの相対パス（vizdoc render が埋め込む）"
+    },
+    "relPath": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!.*(^|[/\\\\])\\.\\.([/\\\\]|$))[^\\x00]+$",
+      "description": "JSON ファイルのあるフォルダ内の相対パス。.. や絶対パスは使えない"
+    },
+    "plotSpec": {
+      "type": "object",
+      "required": [
+        "fns"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "fns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "fn"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "fn": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "label": {
+                "type": "string"
+              },
+              "tone": {
+                "$ref": "#/$defs/tone"
+              }
+            }
+          }
+        },
+        "domain": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "yrange": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "xticks": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 20
+        },
+        "points": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "number"
+          }
+        },
+        "annotations": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "xlabel": {
+          "type": "string"
+        },
+        "table": {
+          "type": "boolean"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 800
+        }
+      }
     }
   }
 }

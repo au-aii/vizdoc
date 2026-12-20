@@ -4,7 +4,7 @@
 --blue:#7aa7ff;--blue-bg:#1e2c47;--teal:#5fd1ad;--teal-bg:#173a31;--amber:#f2b84b;--amber-bg:#3d2f15;--coral:#f29a7b;--coral-bg:#43251b;--violet:#b3a3f5;--violet-bg:#2c2547;--gray:#b4b4b4;--gray-bg:#333}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,"Noto Sans JP",system-ui,sans-serif;font-size:15px;line-height:1.72;-webkit-font-smoothing:antialiased}
-.wrap{display:grid;gap:40px;padding:40px 24px;max-width:1500px;margin:0 auto}
+.wrap{display:grid;grid-template-columns:repeat(var(--panes,1),minmax(0,1fr));gap:40px;padding:40px 24px;max-width:1500px;margin:0 auto}
 .pane{max-width:760px;width:100%;margin:0 auto;min-width:0}
 .label{display:inline-block;font-size:12px;font-weight:500;color:var(--sub);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 12px;margin-bottom:12px}
 h1{font-size:24px;font-weight:600;margin:0 0 20px;letter-spacing:-.01em}
@@ -17,14 +17,15 @@ h2{font-size:18px;font-weight:600;margin:32px 0 12px}
 .card .tt{font-weight:600;font-size:15px;line-height:1.4}
 .card .bd{color:var(--sub);font-size:14px;margin-top:8px;line-height:1.65}
 .card .tag{font-size:11px;font-weight:500;color:var(--muted);text-transform:none;margin-top:2px}
-.cards{display:grid;gap:12px}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr))}
 .cards .card .hd{flex-direction:column;align-items:flex-start;gap:10px}
+.vflow,.hflow{list-style:none;margin:0;padding:0}
 .vflow{display:flex;flex-direction:column;align-items:stretch}
 .vflow .card .hd{align-items:flex-start}
 .vflow .num{font-size:12px;color:var(--muted);font-weight:500}
 .vconn{display:flex;justify-content:center;height:28px}
-.hflow{display:grid;align-items:stretch;gap:0}
-.hconn{display:flex;align-items:center;justify-content:center;width:32px;color:var(--muted)}
+.hflow{display:flex;align-items:stretch;gap:0}.hflow .hstep{flex:1 1 0;min-width:0;display:flex}.hflow .hstep>.card{flex:1}
+.hconn{display:flex;align-items:center;justify-content:center;width:32px;flex:none;color:var(--muted)}
 .hflow .card{text-align:center}.hflow .card .hd{flex-direction:column;gap:8px}
 .branch{position:relative}
 .branch svg.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -36,7 +37,8 @@ table.cmp{width:100%;border-collapse:separate;border-spacing:0;border:1px solid 
 .cmp th,.cmp td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 .cmp tr:last-child td{border-bottom:0}
 .cmp th{background:var(--soft);font-weight:600}
-.cmp td:first-child{color:var(--sub);font-weight:500;white-space:nowrap}
+.cmp tbody th{color:var(--sub);font-weight:500;white-space:nowrap;background:none}
+.cmpw{overflow-x:auto;border-radius:var(--r)}
 .cmp .hl{background:var(--blue-bg)}
 .cmp th.hl{color:var(--blue)}
 figure{margin:0}
@@ -72,7 +74,7 @@ figcaption a{color:inherit}
 .btn.solid{background:var(--fg);color:var(--bg);border:1px solid var(--fg);justify-self:end}
 .btn:disabled{opacity:.4;cursor:default}
 .ent .top{display:flex;gap:14px;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid var(--line)}
-.ent .top i{font-size:34px;color:var(--sub)}
+.ent .top svg.ti{font-size:34px;color:var(--sub)}
 .ent .nm{font-size:26px;font-weight:600;line-height:1.3}
 .ent .sb{font-size:13px;color:var(--muted);margin:2px 0 4px}
 .ent .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;padding:18px 0 6px}
@@ -108,7 +110,7 @@ h2.num{font-size:28px;font-weight:600;margin:40px 0 10px}
 .ex .fl{transition:width .15s ease-out}
 .ex .rd{font-size:13px;color:var(--muted);margin-top:12px}
 a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
-a.tl{color:inherit}a.tl i{font-size:.85em;color:var(--muted);margin-left:2px}
+a.tl{color:inherit}a.tl svg.ti{font-size:.85em;color:var(--muted);margin-left:2px}
 .card img.logo{width:36px;height:36px;object-fit:contain;border-radius:8px;flex:none;background:#fff}
 .ent .top img.logo{width:44px;height:44px}
 .cards .card img.logo{width:24px;height:24px;border-radius:6px}
@@ -140,4 +142,19 @@ a.tl{color:inherit}a.tl i{font-size:.85em;color:var(--muted);margin-left:2px}
 .stp .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px}.stp .tabs::-webkit-scrollbar{display:none}.stp .tab{flex:none;padding:4px 10px}
 .stp .quote{font-size:19px;margin:0 4px 12px}.stp .kick{margin:12px 4px 2px}
 .ent .nm{font-size:22px}.ent .sv,.bars .sv{font-size:22px;word-break:keep-all;overflow-wrap:normal}.ent .stats{gap:14px 16px}
-.cards{grid-template-columns:1fr!important}.hflow{display:flex;flex-direction:column}.hconn{width:auto;height:28px;transform:rotate(90deg)}}
+.cards{grid-template-columns:1fr}.hflow{flex-direction:column}.hconn{width:auto;height:28px;transform:rotate(90deg)}}
+
+svg.ti{width:1em;height:1em;display:inline-block;vertical-align:-.125em;flex:none}
+.ic svg.ti,.btn svg.ti{vertical-align:0}
+.stp .panel{border-radius:10px;outline-offset:4px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.alt{margin-top:10px;font-size:13px;color:var(--sub)}
+.alt summary{cursor:pointer;color:var(--muted);width:max-content}
+.alt .altw{overflow-x:auto;margin-top:6px}
+.alt table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.alt th,.alt td{border-bottom:1px solid var(--line);padding:4px 12px 4px 0;text-align:left;font-weight:400}
+.alt thead th{color:var(--muted)}
+.blk.broken .note{margin-top:4px}
+/* 比較ペイン（Claude / Gemini を並べる）は狭い画面では縦に並べる */
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:56px;padding:28px 16px}}
+@media (prefers-reduced-motion:reduce){.ex .fl{transition:none}}
