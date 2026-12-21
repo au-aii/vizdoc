@@ -49,6 +49,45 @@ const DATA_IMG=/^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+
 function imgUrl(u,hosts){const s=String(u??"").trim();if(DATA_IMG.test(s))return s;const h=linkUrl(s);if(!h)return "";
  if(hosts&&hosts.length){const host=new URL(h).hostname.toLowerCase();if(!hosts.some(x=>{x=String(x).toLowerCase();return host===x||host.endsWith("."+x)}))return ""}return h}
 
+/* 太字の端の全角記号: **組合せ汎化（OOD）**の は CommonMark では太字にならないので、記号を外に出す。
+   boldfix.py と同じ処理（tests/boldfix-cases.json を両方で回す） */
+const BF_PAREN={"（":"）","(":")","［":"］","[":"]","〔":"〕","｛":"｝","{":"}"},BF_QUOTE={"「":"」","『":"』","【":"】","“":"”","‘":"’","《":"》","〈":"〉","«":"»"};
+const BF_KEEP=new Set("`$\\<>~_*|");
+const BF_OPEN={...BF_PAREN,...BF_QUOTE},BF_CLOSE=Object.fromEntries(Object.entries(BF_OPEN).map(([a,b])=>[b,a])),BF_PCLOSE=new Set(Object.values(BF_PAREN));
+const bfWs=c=>c==null||"\t\n\f\r".includes(c)||/^\p{Zs}$/u.test(c),bfP=c=>c!=null&&/^[\p{P}\p{S}]$/u.test(c),bfL=c=>!bfWs(c)&&!bfP(c);
+const bfLeft=(p,n)=>!bfWs(n)&&(!bfP(n)||bfWs(p)||bfP(p)),bfRight=(p,n)=>!bfWs(p)&&(!bfP(p)||bfWs(n)||bfP(n));
+const bfMatch=(s,i,dir)=>{const a=s[i],b=dir>0?BF_OPEN[a]:BF_CLOSE[a];let d=0;for(let j=i;j>=0&&j<s.length;j+=dir){if(s[j]===a)d++;else if(s[j]===b&&--d===0)return j}return null};
+const bfPlain=c=>bfP(c)&&!(c in BF_OPEN)&&!(c in BF_CLOSE);
+function bfTail(t){const c=t.at(-1);let cut;if(c in BF_CLOSE){const k=bfMatch(t,t.length-1,-1);if(k===0)return [t,""];cut=k!=null&&BF_PCLOSE.has(c)?k:t.length-1}
+ else{cut=t.length;while(cut>0&&bfPlain(t[cut-1]))cut--}while(cut>0&&bfWs(t[cut-1]))cut--;return [t.slice(0,cut),t.slice(cut)]}
+function bfHead(t){const c=t[0];let cut;if(c in BF_OPEN){const k=bfMatch(t,0,1);if(k===t.length-1)return [t,""];cut=k!=null&&c in BF_PAREN?k+1:1}
+ else{cut=0;while(cut<t.length&&bfPlain(t[cut]))cut++}while(cut<t.length&&bfWs(t[cut]))cut++;return [t.slice(cut),t.slice(0,cut)]}
+function bfSpan(before,inner,after){const p=before?before.at(-1):null,f=after?after[0]:null;
+ const ob=inner&&bfP(inner[0])&&bfL(p),cb=inner&&bfP(inner.at(-1))&&bfL(f);if(!ob&&!cb)return null;
+ let h="",t="",n=inner;if(cb)[n,t]=bfTail(n);if(ob&&n){let x;[n,x]=bfHead(n);h=x}
+ if(((cb&&!t)||(ob&&!h))&&n&&n[0] in BF_OPEN&&bfMatch(n,0,1)===n.length-1){h+=n[0];t=n.at(-1)+t;n=n.slice(1,-1)}
+ if(!n||bfWs(n[0])||bfWs(n.at(-1)))return null;
+ const mv=h+t;if([...mv].some(c=>BF_KEEP.has(c))||n.endsWith("\\")||((inner.includes("](")||inner.includes("]["))&&/[\[\]()]/.test(mv)))return null;
+ if(![...(h+t+(p||"")+(f||""))].some(c=>c.codePointAt(0)>127))return null;
+ const bh=before+h,ta=t+after;if(!(bfLeft(bh?bh.at(-1):null,n[0])&&bfRight(n.at(-1),ta?ta[0]:null)))return null;return [h,n,t]}
+function bfCode(line){const m=new Array(line.length).fill(false);let i=0;while(i<line.length){if(line[i]!=="`"){i++;continue}
+ let j=i;while(j<line.length&&line[j]==="`")j++;const n=j-i;let k=j;
+ for(;;){k=line.indexOf("`".repeat(n),k);if(k<0)break;let e=k;while(e<line.length&&line[e]==="`")e++;if(e-k===n)break;k=e}
+ if(k<0){i=j;continue}for(let x=i;x<k+n;x++)m[x]=true;i=k+n}return m}
+function bfLine(line){const mask=bfCode(line),runs=[];for(const m of line.matchAll(/\*+/g)){if(mask[m.index])continue;
+ if(m[0].length!==2||(m.index>0&&line[m.index-1]==="\\"))return line;runs.push(m.index)}
+ if(!runs.length||runs.length%2)return line;
+ for(let q=runs.length-2;q>=0;q-=2){const a=runs[q],b=runs[q+1],r=bfSpan(line.slice(0,a),line.slice(a+2,b),line.slice(b+2));
+  if(r)line=line.slice(0,a)+r[0]+"**"+r[1]+"**"+r[2]+line.slice(b+2)}return line}
+function fixBold(text){text=String(text??"");if(!text.includes("**"))return text;const lines=text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/g)||[];
+ const out=[];let fence=null,i=0;
+ if(lines.length&&lines[0].replace(/[\r\n]+$/,"")==="---"){for(let j=1;j<lines.length;j++)if(["---","..."].includes(lines[j].replace(/[\r\n]+$/,""))){out.push(...lines.slice(0,j+1));i=j+1;break}}
+ for(const line of lines.slice(i)){const body=line.replace(/[\r\n]+$/,""),eol=line.slice(body.length),m=body.match(/^ {0,3}(`{3,}|~{3,})/);
+  if(fence){if(m&&m[1][0]===fence[0]&&m[1].length>=fence.length&&!body.slice(m[0].length).trim())fence=null;out.push(line)}
+  else if(m&&!(m[1][0]==="`"&&body.slice(m[0].length).includes("`"))){fence=m[1];out.push(line)}
+  else out.push(body.includes("**")?bfLine(body)+eol:line)}
+ return out.join("")}
+
 /* JSON の読み込み。JSONL は format="jsonl" のときだけ。壊れた JSON は黙って捨てずに位置つきで返す */
 /* ブラウザによってはエラー文に位置が出ないので、最初に壊れている位置を自分で探す */
 function jsonBadIndex(s){let i=0;const ws=()=>{while(i<s.length&&" \t\n\r".includes(s[i]))i++};
@@ -74,7 +113,7 @@ function parseDocs(text,format){text=String(text??"").trim();const errors=[];
   docs.push({label:typeof x.label==="string"?x.label:"",doc:d})});
  return {docs,errors}}
 
-const CORE={compileExpr,linkUrl,imgUrl,parseDocs,num,int};
+const CORE={compileExpr,linkUrl,imgUrl,parseDocs,num,int,fixBold};
 if(typeof document==="undefined"){G.VizDocCore=CORE;return}
 
 /* ---------- ここからブラウザ ---------- */
@@ -112,7 +151,7 @@ const PURIFY={FORBID_TAGS:["style","form","input","button","textarea","select","
 const mini=(s,inline)=>{let h=esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(_,t,u)=>A(u.replace(/&amp;/g,"&"),t));
  if(inline)return h;return h.split(/\n{2,}/).map(par=>/^- /m.test(par)?`<ul>${par.split(/\n/).filter(l=>l.startsWith("- ")).map(l=>`<li>${l.slice(2)}</li>`).join("")}</ul>`:`<p>${par.replace(/\n/g,"<br>")}</p>`).join("")};
 const md=(s,inline)=>{s=String(s??"");const ms=[];const key="VZM"+Math.random().toString(36).slice(2,10);
- s=s.replace(MATH,(_,d,i)=>{ms.push([d??i,d!=null]);return `${key}X${ms.length-1}X`});
+ s=s.replace(MATH,(_,d,i)=>{ms.push([d??i,d!=null]);return `${key}X${ms.length-1}X`});s=fixBold(s);
  const h=G.marked&&G.DOMPurify?DOMPurify.sanitize(inline?marked.parseInline(s):marked.parse(s),PURIFY):mini(s,inline);
  return h.replace(new RegExp(key+"X(\\d+)X","g"),(_,k)=>{const x=ms[+k];return x?tex(x[0],x[1]):""})};
 const tone=t=>TONES.includes(t)?t:"gray";

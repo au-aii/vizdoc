@@ -9,6 +9,7 @@ vizdoc/
 ├── SKILL.md       Claude のスキルとして使うときの入口
 ├── schema.json    検証用（vizdoc.py と CI が使う）
 ├── vizdoc.py      vizdoc check（検証）/ vizdoc render（単体 HTML）
+├── boldfix.py     太字の端の全角記号（**…（…）**の）を直す。renderer.js の fixBold と同じ処理
 ├── run.py         生成 → 検証 → 修正依頼 → HTML（Claude / Gemini API）
 ├── renderer.js    描画
 ├── renderer.css
@@ -35,6 +36,7 @@ python vizdoc.py check doc.json              # どこが違うかと直し方。
 python vizdoc.py check doc.json --format json  # モデルの修正ループ用
 python vizdoc.py check page.html             # チャット版 HTML の埋め込み方も検証
 python vizdoc.py check stream.jsonl          # JSONL は .jsonl か --jsonl のときだけ
+python vizdoc.py check doc.json --fix        # 太字の端の全角記号を直して上書き（.json だけ）
 ```
 エラー（スキーマ違反・件数の食い違い・読めない式など）があれば `render` は HTML を書き出さない。注意（ブロック数の目安など）は表示するだけ。
 
