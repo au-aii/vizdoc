@@ -3,6 +3,7 @@
   python vizdoc.py check doc.json [more.json ...]       # どこが違うかと直し方を表示。エラーがあれば終了コード 1
   python vizdoc.py check page.html                       # チャット版の HTML（<script id="docs">）を検証
   python vizdoc.py check stream.jsonl --jsonl            # JSONL は明示したときだけ
+  python vizdoc.py check doc.json --fix                  # 太字の端の全角記号（**…（…）**の）を直して上書き（.json だけ）
   python vizdoc.py render doc.json [b.json] --out out    # 単体 HTML を書き出す（ライブラリ同梱・外部通信なし）
 
 pip install -e . すると `vizdoc check ...` / `vizdoc render ...` でも使える（schema などはこのフォルダから読む）。
@@ -19,6 +20,8 @@ import re
 import sys
 
 from jsonschema import Draft202012Validator
+
+from boldfix import fix_markdown
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SCHEMA = json.loads((ROOT / "schema.json").read_text(encoding="utf-8"))
@@ -504,6 +507,41 @@ def semantic_problems(doc):
     return out
 
 
+def _strings(o, parts=()):
+    if isinstance(o, str):
+        yield parts, o
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            yield from _strings(v, parts + (k,))
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            yield from _strings(v, parts + (i,))
+
+
+def bold_problems(doc):
+    """**組合せ汎化（OOD）**の のように太字の端が全角記号で、CommonMark では太字にならない所。
+    renderer.js は描画前に同じ処理（boldfix）で直すが、JSON を他で使うときのために知らせる。"""
+    out = []
+    for parts, s in _strings(doc):
+        fixed = fix_markdown(s)
+        if fixed != s:
+            line = next(b for a, b in zip(s.splitlines(), fixed.splitlines()) if a != b)
+            out.append(Problem("warning", _path(parts), "太字の端に記号があり、太字にならない",
+                               f"記号を ** の外に出す: {line[:80]}（--fix で直す）"))
+    return out
+
+
+def fix_doc(doc):
+    """文字列すべてに boldfix をかけたものを返す。"""
+    if isinstance(doc, str):
+        return fix_markdown(doc)
+    if isinstance(doc, dict):
+        return {k: fix_doc(v) for k, v in doc.items()}
+    if isinstance(doc, list):
+        return [fix_doc(v) for v in doc]
+    return doc
+
+
 def check(doc):
     """全問題を返す（error と warning）。生成・検証・描画のどの経路でも同じこれを使う。"""
     problems = []
@@ -517,7 +555,7 @@ def check(doc):
             uniq.append(p)
     if isinstance(doc, dict):
         uniq += semantic_problems(doc)
-    return uniq
+    return uniq + bold_problems(doc)
 
 
 def errors(problems):
@@ -628,6 +666,13 @@ def cmd_check(a):
     for p in a.files:
         try:
             doc, pre = load_path(p, a.jsonl or None)
+            if a.fix and fix_doc(doc) != doc:
+                if pathlib.Path(p).suffix.lower() == ".json":
+                    doc = fix_doc(doc)
+                    pathlib.Path(p).write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    print(f"{p}: 太字の端の記号を直して上書きした", file=sys.stderr)
+                else:
+                    print(f"{p}: --fix は .json だけ（JSONL・HTML は直さない）", file=sys.stderr)
             problems = pre + check(doc)
         except LoadError as e:
             problems = e.problems
@@ -693,6 +738,7 @@ def main(argv=None):
     c.add_argument("--jsonl", action="store_true", help="JSONL として読む（.jsonl は自動）")
     c.add_argument("--strict", action="store_true", help="注意もエラー扱いにする")
     c.add_argument("--format", choices=["text", "json"], default="text", help="json はモデルの修正ループ用")
+    c.add_argument("--fix", action="store_true", help="太字の端の全角記号を直して上書きする（.json だけ。整形し直す）")
     r = sub.add_parser("render", help="単体 HTML を書き出す（エラーがあれば書き出さない）")
     r.add_argument("files", nargs="+")
     r.add_argument("--jsonl", action="store_true")

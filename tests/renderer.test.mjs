@@ -104,3 +104,8 @@ test("DOM: 壊れた JSON はエラー位置を表示する", async () => {
   assert.match(msg, /JSON として読めない/);
   assert.match(msg, /2行/);
 });
+
+test("太字の端の全角記号: 描画前に記号を外へ出す", () => {
+  const cases = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "boldfix-cases.json"), "utf8"));
+  for (const c of cases) assert.equal(core.fixBold(c.in), c.out, c.name);
+});
